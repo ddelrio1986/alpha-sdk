@@ -1,0 +1,15 @@
+{
+  "entryPointStrategy": "expand",
+  "entryPoints": ["src/index.ts"],
+  "out": "docs/api",
+  "plugin": [],
+  "readme": "README.md",
+  "name": "Pulseer SDK",
+  "includeVersion": true,
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "categorizeByGroup": true,
+  "navigationLinks": {
+    "GitHub": "https://github.com/pulseer/pulseer-sdk"
+  }
+}
