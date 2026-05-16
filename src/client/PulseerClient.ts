@@ -2,6 +2,10 @@
  * @module client/PulseerClient
  * @description Primary entry point for the Pulseer SDK.
  *
+ * This client provides a unified interface for interacting with the Stellar and
+ * Soroban networks. It handles configuration validation, provider initialisation,
+ * and lifecycle management for all monitors and services.
+ *
  * Validates configuration on construction, initialises providers, and exposes
  * typed factory methods for all monitors and services.
  *
@@ -42,23 +46,44 @@ import type pino from 'pino';
  * @remarks
  * SECURITY: This client is strictly read-only. No private key handling,
  * transaction signing, or fund movement is possible through this API.
+ *
+ * @public
  */
 export class PulseerClient {
   private readonly config: ClientConfig;
   private readonly log: pino.Logger;
 
-  /** Horizon REST API provider. */
+  /** 
+   * Horizon REST API provider. 
+   * Used for querying historical data and current network state from Stellar.
+   */
   readonly horizon: HorizonProvider;
 
-  /** Soroban JSON-RPC provider. */
+  /** 
+   * Soroban JSON-RPC provider. 
+   * Used for querying contract events and current contract state from Soroban.
+   */
   readonly soroban: SorobanRpcProvider;
 
-  /** Sync/cursor state manager shared across all monitors. */
+  /** 
+   * Sync/cursor state manager shared across all monitors.
+   * Ensures that ingestion progress is tracked consistently across restarts.
+   */
   readonly syncService: SyncService;
 
-  /** Alert evaluation and notification handoff service. */
+  /** 
+   * Alert evaluation and notification handoff service.
+   * Processes activity records against active rules and dispatches alerts.
+   */
   readonly alertService: AlertService;
 
+  /**
+   * Constructs a new PulseerClient instance.
+   *
+   * @param input - Client configuration parameters.
+   * @param options - Optional overrides for custom rules and logging.
+   * @throws {PulseerSdkError} if the configuration is invalid.
+   */
   constructor(input: ClientConfigInput = {}, options: {
     customAlertRules?: readonly RuleDefinition<AccountActivityRecord>[];
     logger?: pino.Logger;
@@ -108,6 +133,9 @@ export class PulseerClient {
 
   /**
    * Create an AccountMonitor for one or more Stellar accounts.
+   *
+   * @param config - Monitoring parameters (monitorId, accountIds, etc.).
+   * @returns A new AccountMonitor instance.
    */
   accountMonitor(config: AccountMonitorConfig): AccountMonitor {
     return new AccountMonitor({
@@ -122,6 +150,9 @@ export class PulseerClient {
 
   /**
    * Create a ContractMonitor for a specific Soroban contract.
+   *
+   * @param config - Monitoring parameters (monitorId, contractId, etc.).
+   * @returns A new ContractMonitor instance.
    */
   contractMonitor(config: ContractMonitorConfig): ContractMonitor {
     return new ContractMonitor({
@@ -136,6 +167,9 @@ export class PulseerClient {
 
   /**
    * Create a generic EventMonitor for low-level Soroban event streaming.
+   *
+   * @param config - Monitoring parameters (monitorId, startLedger, etc.).
+   * @returns A new EventMonitor instance.
    */
   eventMonitor(config: Parameters<typeof EventMonitor.prototype['onEvents']>[0] extends never ? never : {
     monitorId: string;
@@ -153,6 +187,9 @@ export class PulseerClient {
 
   /**
    * Create a HealthMonitor that checks Horizon and Soroban RPC freshness.
+   *
+   * @param config - Monitoring parameters (monitorId).
+   * @returns A new HealthMonitor instance.
    */
   healthMonitor(config: HealthMonitorConfig): HealthMonitor {
     return new HealthMonitor({
@@ -166,6 +203,8 @@ export class PulseerClient {
 
   /**
    * Convenience: run a one-shot health check and return the report.
+   *
+   * @returns A promise resolving to a full HealthReport.
    */
   async checkHealth(): Promise<import('../models/health.js').HealthReport> {
     const monitor = this.healthMonitor({
@@ -175,7 +214,7 @@ export class PulseerClient {
   }
 
   /**
-   * The resolved network configuration for this client instance.
+   * Retrieves the resolved network configuration for this client instance.
    */
   get networkConfig(): { network: string; horizonUrl: string; sorobanRpcUrl: string } {
     const preset = NETWORK_PRESETS[this.config.network];
