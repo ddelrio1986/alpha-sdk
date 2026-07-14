@@ -1,6 +1,8 @@
 # Contributing to Pulseer SDK
 
-Thank you for your interest in contributing. This document covers setup, conventions, and the PR process.
+Thank you for your interest in contributing! This project uses **GrantFox** for grant management. All contributions are tracked and eligible for rewards through the GrantFox platform.
+
+This document covers setup, conventions, and the PR process.
 
 ## Development Setup
 

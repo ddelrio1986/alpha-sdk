@@ -69,6 +69,8 @@ This SDK is **strictly read-only**. It never handles, stores, or transmits priva
 
 ## 🤝 Contributing
 
+This project uses **GrantFox** for grant management. All contributions are tracked and eligible for rewards through the GrantFox platform.
+
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for development setup, commit conventions, and PR guidelines.
 
 ## 📄 License
