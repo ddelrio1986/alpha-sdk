@@ -16,17 +16,30 @@ import { PulseerSdkError } from '../errors/PulseerSdkError.js';
 import { ErrorCode } from '../errors/errorCodes.js';
 import type pino from 'pino';
 
+/**
+ * Callback invoked once per poll cycle with newly observed operations for an account.
+ *
+ * @param accountId - The Stellar account ID the operations belong to.
+ * @param operations - Operations fetched since the last poll cycle.
+ */
 export type AccountEventHandler = (
   accountId: string,
   operations: HorizonOperationEvent[],
 ) => void | Promise<void>;
 
+/** Configuration options for {@link AccountMonitor}. */
 export interface AccountMonitorOptions {
+  /** Monitor configuration (monitor ID, account IDs to watch, poll interval override). */
   readonly config: AccountMonitorConfig;
+  /** Horizon provider used to fetch account operations. */
   readonly horizon: HorizonProvider;
+  /** Sync service used to persist and resume cursor state per account. */
   readonly syncService: SyncService;
+  /** Alert service used to evaluate account activity against rules. */
   readonly alertService: AlertService;
+  /** Logger instance used for structured logging within the monitor. */
   readonly logger: pino.Logger;
+  /** Default poll interval in ms, used when `config.pollIntervalMs` is not set. */
   readonly pollIntervalMs: number;
 }
 
@@ -56,13 +69,21 @@ export class AccountMonitor {
     this.pollIntervalMs = options.config.pollIntervalMs ?? options.pollIntervalMs;
   }
 
-  /** Register an operation event handler. */
+  /**
+   * Register an operation event handler.
+   *
+   * @param handler - Callback invoked with newly observed operations on each poll cycle.
+   */
   onOperations(handler: AccountEventHandler): this {
     this._handler = handler;
     return this;
   }
 
-  /** Start polling. Throws if already running. */
+  /**
+   * Start polling for account activity.
+   *
+   * @throws {PulseerSdkError} if the monitor is already running.
+   */
   async start(): Promise<void> {
     if (this._running) {
       throw new PulseerSdkError(

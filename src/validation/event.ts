@@ -5,8 +5,10 @@
 
 import { z } from 'zod';
 
+/** Validates the category of a Soroban event: contract-emitted, system, or diagnostic. */
 export const SorobanEventTypeSchema = z.enum(['contract', 'system', 'diagnostic']);
 
+/** Validates a normalised Soroban contract event, including its topics, value, and ledger position. */
 export const SorobanEventSchema = z.object({
   id: z.string().min(1),
   contractId: z.string(),
@@ -19,6 +21,7 @@ export const SorobanEventSchema = z.object({
   eventIndex: z.number().int().nonnegative(),
 });
 
+/** Validates a normalised Horizon operation event, including its source account and success outcome. */
 export const HorizonOperationEventSchema = z.object({
   pagingToken: z.string(),
   ledgerSequence: z.number().int().positive(),
@@ -30,4 +33,5 @@ export const HorizonOperationEventSchema = z.object({
   fields: z.record(z.unknown()),
 });
 
+/** Pre-parse input type accepted by {@link SorobanEventSchema}. */
 export type SorobanEventInput = z.input<typeof SorobanEventSchema>;

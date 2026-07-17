@@ -12,7 +12,8 @@ export function isValidHash(hash: string): boolean {
 
 /**
  * Normalise a transaction hash to lowercase.
- * Throws if the hash is invalid.
+ *
+ * @throws {RangeError} if the hash is invalid.
  */
 export function normaliseHash(hash: string): string {
   const lower = hash.toLowerCase();

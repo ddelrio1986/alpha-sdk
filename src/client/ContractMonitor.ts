@@ -16,14 +16,26 @@ import { PulseerSdkError } from '../errors/PulseerSdkError.js';
 import { ErrorCode } from '../errors/errorCodes.js';
 import type pino from 'pino';
 
+/**
+ * Callback invoked once per poll cycle with newly matched contract events.
+ *
+ * @param events - Contract events matched since the last poll cycle.
+ */
 export type ContractEventHandler = (events: SorobanEvent[]) => void | Promise<void>;
 
+/** Configuration options for {@link ContractMonitor}. */
 export interface ContractMonitorOptions {
+  /** Monitor configuration (monitor ID, contract ID, topic filters, poll interval override). */
   readonly config: ContractMonitorConfig;
+  /** Soroban RPC provider used to fetch contract events. */
   readonly soroban: SorobanRpcProvider;
+  /** Sync service used to persist and resume cursor state. */
   readonly syncService: SyncService;
+  /** Alert service used to evaluate matched contract events against rules. */
   readonly alertService: AlertService;
+  /** Logger instance used for structured logging within the monitor. */
   readonly logger: pino.Logger;
+  /** Default poll interval in ms, used when `config.pollIntervalMs` is not set. */
   readonly pollIntervalMs: number;
 }
 
@@ -59,13 +71,24 @@ export class ContractMonitor {
     this.pollIntervalMs = options.config.pollIntervalMs ?? options.pollIntervalMs;
   }
 
-  /** Register a contract event handler. */
+  /**
+   * Register a contract event handler.
+   *
+   * @param handler - Callback invoked with newly matched events on each poll cycle.
+   */
   onEvents(handler: ContractEventHandler): this {
     this._handler = handler;
     return this;
   }
 
-  /** Start polling. Throws if already running. */
+  /**
+   * Start polling for contract events.
+   *
+   * Resolves the starting ledger in priority order: a persisted cursor from
+   * a previous run, then `config.startLedger`, then the latest ledger minus one.
+   *
+   * @throws {PulseerSdkError} if the monitor is already running.
+   */
   async start(): Promise<void> {
     if (this._running) {
       throw new PulseerSdkError(
@@ -101,6 +124,7 @@ export class ContractMonitor {
     this.log.info('ContractMonitor stopped');
   }
 
+  /** Returns true if the monitor is actively polling. */
   get isRunning(): boolean {
     return this._running;
   }

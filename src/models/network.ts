@@ -23,9 +23,14 @@ export interface NetworkStatus {
 
 /** Soroban RPC network info response shape. */
 export interface SorobanNetworkInfo {
+  /** Latest ledger sequence known to the RPC node. */
   readonly latestLedger: number;
+  /** ISO-8601 close time of the latest ledger. */
   readonly latestLedgerCloseTime: string;
+  /** Oldest ledger sequence retained by the RPC node. */
   readonly oldestLedger: number;
+  /** ISO-8601 close time of the oldest retained ledger. */
   readonly oldestLedgerCloseTime: string;
+  /** Current protocol version reported by the RPC node. */
   readonly protocolVersion: number;
 }

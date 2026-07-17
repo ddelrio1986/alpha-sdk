@@ -30,6 +30,9 @@ const REDACTED = '[REDACTED]';
 /**
  * Recursively redact sensitive keys from an object.
  * Returns a new object — does not mutate the input.
+ *
+ * @param obj - The object to redact.
+ * @returns A new object with sensitive values replaced by `[REDACTED]`.
  */
 export function redactObject(obj: Record<string, unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {};
@@ -50,6 +53,9 @@ export function redactObject(obj: Record<string, unknown>): Record<string, unkno
 /**
  * Strip URL credentials (username:password@) from a URL string.
  * Returns the sanitised URL, or the original string if parsing fails.
+ *
+ * @param url - The URL string to sanitise.
+ * @returns The URL with credentials removed, or the original string if it isn't a valid URL.
  */
 export function redactUrl(url: string): string {
   try {
@@ -68,6 +74,9 @@ export function redactUrl(url: string): string {
 /**
  * Redact a client configuration object for safe log output.
  * Strips URL credentials and masks any sensitive key names.
+ *
+ * @param config - The configuration object to redact.
+ * @returns A new object safe to include in log output.
  */
 export function redactConfig(config: Record<string, unknown>): Record<string, unknown> {
   const intermediate = redactObject(config);

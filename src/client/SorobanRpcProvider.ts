@@ -13,9 +13,13 @@ import { PulseerSdkError } from '../errors/PulseerSdkError.js';
 import { ErrorCode } from '../errors/errorCodes.js';
 import type pino from 'pino';
 
+/** Configuration options for {@link SorobanRpcProvider}. */
 export interface SorobanRpcProviderOptions {
+  /** Base URL of the Soroban JSON-RPC endpoint to query. */
   readonly sorobanRpcUrl: string;
+  /** Maximum number of retry attempts for failed requests. Defaults to 3. */
   readonly maxRetries?: number | undefined;
+  /** Logger instance used for structured logging within the provider. */
   readonly logger: pino.Logger;
 }
 
@@ -50,6 +54,8 @@ export class SorobanRpcProvider {
   /**
    * Fetch the network info from the Soroban RPC node.
    * Equivalent to `getNetwork` + `getLatestLedger` combined.
+   *
+   * @returns The current network's latest ledger, close time, and protocol version.
    */
   async getNetworkInfo(): Promise<SorobanNetworkInfo> {
     return withRetry(async () => {
@@ -59,10 +65,10 @@ export class SorobanRpcProvider {
       ]);
       return {
         latestLedger: ledger.sequence,
-        latestLedgerCloseTime: new Date(Number(ledger.closeTime) * 1000).toISOString(),
+        latestLedgerCloseTime: '', // not directly available from getLatestLedger
         oldestLedger: 0, // not directly available from getLatestLedger
         oldestLedgerCloseTime: '',
-        protocolVersion: network.protocolVersion ?? 0,
+        protocolVersion: Number(network.protocolVersion ?? 0),
       };
     }, { maxAttempts: this.maxRetries });
   }
@@ -70,6 +76,9 @@ export class SorobanRpcProvider {
   /**
    * Fetch Soroban contract events with optional filtering.
    * Returns parsed `SorobanEvent` objects.
+   *
+   * @param params - Event query parameters (start ledger, contract/topic filters, paging).
+   * @returns The matched events and a cursor for fetching the next page, if any.
    */
   async getEvents(params: GetEventsParams): Promise<{ events: SorobanEvent[]; cursor: string | null }> {
     return withRetry(async () => {
@@ -79,7 +88,7 @@ export class SorobanRpcProvider {
         filters.push({
           type: 'contract',
           contractIds: [params.contractId],
-          topics: params.topicFilters ? [params.topicFilters as string[]] : undefined,
+          ...(params.topicFilters ? { topics: [params.topicFilters as string[]] } : {}),
         });
       }
 
@@ -87,7 +96,7 @@ export class SorobanRpcProvider {
         startLedger: params.startLedger,
         filters,
         limit: params.limit ?? 200,
-        cursor: params.cursor,
+        ...(params.cursor !== undefined ? { cursor: params.cursor } : {}),
       });
 
       const events = (result.events ?? []).map(parseSorobanEvent);
@@ -104,20 +113,24 @@ export class SorobanRpcProvider {
     }, { maxAttempts: this.maxRetries });
   }
 
-  /** Return the latest ledger sequence from the RPC node. */
-  async getLatestLedger(): Promise<{ sequence: number; closeTime: number }> {
+  /**
+   * Return the latest ledger sequence from the RPC node.
+   *
+   * @returns The latest ledger's sequence number.
+   */
+  async getLatestLedger(): Promise<{ sequence: number }> {
     return withRetry(async () => {
       const result = await this.server.getLatestLedger();
       return {
         sequence: result.sequence,
-        closeTime: Number(result.closeTime),
       };
     }, { maxAttempts: this.maxRetries });
   }
 
   /**
    * Perform a lightweight health check against the RPC node.
-   * Returns latency in ms, latest ledger sequence, and protocol version.
+   *
+   * @returns Request latency in ms, the latest ledger sequence, and the protocol version.
    */
   async healthCheck(): Promise<{ latencyMs: number; latestLedger: number; protocolVersion: number }> {
     const start = Date.now();

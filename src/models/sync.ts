@@ -28,7 +28,9 @@ export interface SyncState {
 
 /** A sync advancement request. */
 export interface SyncAdvanceRequest {
+  /** Monitor identifier whose cursor should be advanced. */
   readonly monitorId: string;
+  /** The new cursor position to advance to. */
   readonly newCursor: Cursor;
   /** Explicitly allow this advance even if it would roll back the cursor. */
   readonly allowRollback?: boolean | undefined;
@@ -36,8 +38,12 @@ export interface SyncAdvanceRequest {
 
 /** Result of a sync advance operation. */
 export interface SyncAdvanceResult {
+  /** Whether the advance succeeded. */
   readonly success: boolean;
+  /** Cursor position prior to this advance, or null if there was none. */
   readonly previousCursor: Cursor | null;
+  /** Cursor position after this advance. */
   readonly newCursor: Cursor;
+  /** Whether this advance rolled back the cursor to an earlier position. */
   readonly rolledBack: boolean;
 }

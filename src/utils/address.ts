@@ -37,6 +37,9 @@ export function isValidTxHash(hash: string): boolean {
 /**
  * Truncate an address for display (first 6 + "..." + last 4).
  * @example truncateAddress("GABC...XYZ") → "GABC...XYZ"
+ * @param address - The full address string to truncate.
+ * @param prefixLen - Number of leading characters to keep. Defaults to 6.
+ * @param suffixLen - Number of trailing characters to keep. Defaults to 4.
  */
 export function truncateAddress(address: string, prefixLen = 6, suffixLen = 4): string {
   if (address.length <= prefixLen + suffixLen + 3) return address;

@@ -34,6 +34,14 @@ export class PulseerSdkError extends Error {
   /** Optional structured metadata for debugging. */
   public readonly meta: PulseerSdkErrorMeta;
 
+  /**
+   * Constructs a new PulseerSdkError instance.
+   *
+   * @param code - Machine-readable error code identifying the failure category.
+   * @param message - Human-readable error message.
+   * @param meta - Optional structured metadata (HTTP status, response body, context).
+   * @param cause - Optional underlying error that triggered this one.
+   */
   constructor(
     code: ErrorCode,
     message: string,

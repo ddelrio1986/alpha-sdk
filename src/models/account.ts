@@ -38,8 +38,9 @@ export interface AccountSnapshot {
 export interface AccountActivityRecord {
   /** The account being monitored. */
   readonly accountId: AccountId;
-  /** Ledger range covered by this activity record. */
+  /** Start of the ledger range (inclusive). */
   readonly fromLedger: number;
+  /** End of the ledger range (inclusive). */
   readonly toLedger: number;
   /** Total operations observed in this range. */
   readonly operationCount: number;

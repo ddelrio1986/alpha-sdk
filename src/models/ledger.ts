@@ -29,6 +29,8 @@ export interface LedgerHeader {
 
 /** A ledger range specification. */
 export interface LedgerRange {
+  /** First ledger sequence in the range (inclusive). */
   readonly fromSequence: number;
+  /** Last ledger sequence in the range (inclusive). */
   readonly toSequence: number;
 }

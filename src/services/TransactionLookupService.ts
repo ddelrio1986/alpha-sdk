@@ -19,6 +19,12 @@ export class TransactionLookupService {
   private readonly horizon: HorizonProvider;
   private readonly log: pino.Logger;
 
+  /**
+   * Constructs a new TransactionLookupService instance.
+   *
+   * @param horizon - Horizon REST API provider used to resolve transactions.
+   * @param logger - Logger instance; a child logger scoped to this service is derived from it.
+   */
   constructor(horizon: HorizonProvider, logger: pino.Logger) {
     this.horizon = horizon;
     this.log = logger.child({ service: 'TransactionLookupService' });
@@ -27,6 +33,10 @@ export class TransactionLookupService {
   /**
    * Look up a transaction by its hash.
    * Returns a `Result` — caller decides how to handle failure.
+   *
+   * @param hash - The transaction hash to look up.
+   * @returns A `Result` containing the resolved `TransactionLookupResult`, or an
+   * error if the hash is invalid or the transaction could not be found.
    */
   async lookup(hash: string): Promise<Result<TransactionLookupResult>> {
     if (!isValidHash(hash)) {
@@ -55,6 +65,9 @@ export class TransactionLookupService {
   /**
    * Look up multiple transactions in parallel.
    * Returns an array of Results preserving input order.
+   *
+   * @param hashes - The transaction hashes to look up.
+   * @returns An array of `Result` values, one per input hash, in the same order.
    */
   async lookupMany(hashes: readonly string[]): Promise<Result<TransactionLookupResult>[]> {
     return Promise.all(hashes.map((h) => this.lookup(h)));

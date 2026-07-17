@@ -5,7 +5,7 @@
 
 import type { HorizonProvider } from '../client/HorizonProvider.js';
 import type { SorobanRpcProvider } from '../client/SorobanRpcProvider.js';
-import type { HealthReport } from '../models/health.js';
+import type { HealthReport, HealthStatus } from '../models/health.js';
 import type { LedgerHeader } from '../models/ledger.js';
 import type { Result } from '../utils/result.js';
 import { ok, err } from '../utils/result.js';
@@ -15,7 +15,9 @@ import { PulseerSdkError } from '../errors/PulseerSdkError.js';
 import { ErrorCode } from '../errors/errorCodes.js';
 import type pino from 'pino';
 
+/** Configuration options for {@link LedgerHealthService}. */
 export interface LedgerHealthOptions {
+  /** Maximum age, in seconds, before the latest ledger is considered degraded. */
   readonly maxLedgerAgeSeconds?: number;
 }
 
@@ -28,6 +30,14 @@ export class LedgerHealthService {
   private readonly log: pino.Logger;
   private readonly maxLedgerAgeSeconds: number;
 
+  /**
+   * Constructs a new LedgerHealthService instance.
+   *
+   * @param horizon - Horizon REST API provider used to check Horizon ledger freshness.
+   * @param soroban - Soroban JSON-RPC provider used to check Soroban RPC ledger freshness.
+   * @param logger - Logger instance; a child logger scoped to this service is derived from it.
+   * @param options - Optional freshness threshold overrides.
+   */
   constructor(
     horizon: HorizonProvider,
     soroban: SorobanRpcProvider,
@@ -40,7 +50,15 @@ export class LedgerHealthService {
     this.maxLedgerAgeSeconds = options.maxLedgerAgeSeconds ?? DEFAULT_MAX_LEDGER_AGE_SECONDS;
   }
 
-  /** Fetch the latest ledger and assess its freshness. */
+  /**
+   * Fetch the latest ledger and assess its freshness.
+   * Horizon and Soroban checks are run via `Promise.allSettled`, so a failure in
+   * either check is captured as an `unhealthy` component status rather than
+   * rejecting — this method never throws.
+   *
+   * @returns A `Result` containing the combined `HealthReport` (overall status,
+   * per-component checks, and latest ledger info).
+   */
   async assessHealth(): Promise<Result<HealthReport>> {
     try {
       const [horizonCheck, sorobanCheck] = await Promise.allSettled([
@@ -59,7 +77,7 @@ export class LedgerHealthService {
         const age = ledgerAgeSeconds(h.latestLedgerClosedAt);
         checks.push({
           component: 'horizon',
-          status: (age > this.maxLedgerAgeSeconds ? 'degraded' : 'healthy') as const,
+          status: (age > this.maxLedgerAgeSeconds ? 'degraded' : 'healthy') as HealthStatus,
           message: `Horizon ledger ${h.sequence} — age ${age}s`,
           latencyMs: h.latencyMs,
           checkedAt: nowIso(),
@@ -113,7 +131,12 @@ export class LedgerHealthService {
     }
   }
 
-  /** Returns true if the current ledger is within the freshness threshold. */
+  /**
+   * Returns true if the current ledger is within the freshness threshold.
+   *
+   * @returns `true` if the overall health status is not `unhealthy`; `false`
+   * otherwise, including when the underlying health assessment fails.
+   */
   async isFresh(): Promise<boolean> {
     const result = await this.assessHealth();
     if (!result.ok) return false;

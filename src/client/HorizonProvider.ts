@@ -18,9 +18,13 @@ import { PulseerSdkError } from '../errors/PulseerSdkError.js';
 import { ErrorCode } from '../errors/errorCodes.js';
 import type pino from 'pino';
 
+/** Configuration options for {@link HorizonProvider}. */
 export interface HorizonProviderOptions {
+  /** Base URL of the Horizon REST API endpoint to query. */
   readonly horizonUrl: string;
+  /** Maximum number of retry attempts for failed requests. Defaults to 3. */
   readonly maxRetries?: number | undefined;
+  /** Logger instance used for structured logging within the provider. */
   readonly logger: pino.Logger;
 }
 
@@ -44,7 +48,12 @@ export class HorizonProvider {
     this.maxRetries = options.maxRetries ?? 3;
   }
 
-  /** Fetch the latest closed ledger header. */
+  /**
+   * Fetch the latest closed ledger header.
+   *
+   * @returns The most recently closed ledger header.
+   * @throws {PulseerSdkError} if Horizon returns no ledger records.
+   */
   async getLatestLedger(): Promise<LedgerHeader> {
     return withRetry(async () => {
       const record = await this.server.ledgers().order('desc').limit(1).call();
@@ -56,7 +65,12 @@ export class HorizonProvider {
     }, { maxAttempts: this.maxRetries });
   }
 
-  /** Fetch a ledger by sequence number. */
+  /**
+   * Fetch a ledger by sequence number.
+   *
+   * @param sequence - The ledger sequence number to fetch.
+   * @returns The ledger header for the requested sequence.
+   */
   async getLedger(sequence: number): Promise<LedgerHeader> {
     return withRetry(async () => {
       const raw = await this.server.ledgers().ledger(sequence).call();
@@ -64,7 +78,13 @@ export class HorizonProvider {
     }, { maxAttempts: this.maxRetries });
   }
 
-  /** Fetch an account snapshot by account ID. */
+  /**
+   * Fetch an account snapshot by account ID.
+   * Combines the account's current balances with the latest ledger for context.
+   *
+   * @param accountId - The Stellar account ID (public key) to fetch.
+   * @returns A snapshot of the account's balances and sequence number, anchored to the latest ledger.
+   */
   async getAccount(accountId: string): Promise<AccountSnapshot> {
     return withRetry(async () => {
       const record = await this.server.accounts().accountId(accountId).call();
@@ -88,7 +108,14 @@ export class HorizonProvider {
     }, { maxAttempts: this.maxRetries });
   }
 
-  /** Fetch transactions for an account, paginated from a cursor. */
+  /**
+   * Fetch transactions for an account, paginated from a cursor.
+   *
+   * @param accountId - The Stellar account ID to fetch transactions for.
+   * @param cursor - Optional paging token to resume from a prior page.
+   * @param limit - Maximum number of transactions to return. Defaults to 200.
+   * @returns Transactions for the account, ordered oldest to newest.
+   */
   async getAccountTransactions(
     accountId: string,
     cursor?: string,
@@ -109,7 +136,14 @@ export class HorizonProvider {
     }, { maxAttempts: this.maxRetries });
   }
 
-  /** Fetch operations for an account, paginated from a cursor. */
+  /**
+   * Fetch operations for an account, paginated from a cursor.
+   *
+   * @param accountId - The Stellar account ID to fetch operations for.
+   * @param cursor - Optional paging token to resume from a prior page.
+   * @param limit - Maximum number of operations to return. Defaults to 200.
+   * @returns Operations for the account, ordered oldest to newest.
+   */
   async getAccountOperations(
     accountId: string,
     cursor?: string,
@@ -130,7 +164,12 @@ export class HorizonProvider {
     }, { maxAttempts: this.maxRetries });
   }
 
-  /** Fetch a single transaction by hash. */
+  /**
+   * Fetch a single transaction by hash.
+   *
+   * @param hash - The transaction hash to look up.
+   * @returns The parsed transaction record.
+   */
   async getTransaction(hash: string): Promise<TransactionRecord> {
     return withRetry(async () => {
       const record = await this.server.transactions().transaction(hash).call();
@@ -140,7 +179,8 @@ export class HorizonProvider {
 
   /**
    * Perform a lightweight connectivity/freshness check.
-   * Returns latency in ms and the latest ledger closed timestamp.
+   *
+   * @returns Request latency in ms, the latest ledger's closed timestamp, and its sequence number.
    */
   async healthCheck(): Promise<{ latencyMs: number; latestLedgerClosedAt: number; sequence: number }> {
     const start = Date.now();

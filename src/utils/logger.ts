@@ -38,7 +38,11 @@ export function createLogger(level: LogLevel = 'info', pretty = false): pino.Log
 /** Module-scoped singleton used internally by the SDK if no external logger is provided. */
 let _sdkLogger: pino.Logger | null = null;
 
-/** Initialise or replace the internal SDK logger. */
+/**
+ * Initialise or replace the internal SDK logger.
+ *
+ * @param logger - The pino logger instance to use internally.
+ */
 export function setInternalLogger(logger: pino.Logger): void {
   _sdkLogger = logger;
 }

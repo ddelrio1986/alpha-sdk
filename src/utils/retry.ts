@@ -42,6 +42,11 @@ function calcDelay(attempt: number, baseDelayMs: number, jitterMs: number): numb
  * ```ts
  * const data = await withRetry(() => fetchLedger(seq), { maxAttempts: 5 });
  * ```
+ *
+ * @param fn - The async operation to attempt, retried on failure.
+ * @param options - Retry configuration overrides.
+ * @returns The resolved value of `fn` on success.
+ * @throws Re-throws the last error encountered once all attempts are exhausted.
  */
 export async function withRetry<T>(
   fn: () => Promise<T>,

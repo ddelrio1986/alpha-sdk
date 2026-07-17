@@ -15,13 +15,24 @@ import { nowIso, ledgerAgeSeconds } from '../utils/time.js';
 import type { HealthMonitorConfig } from '../models/monitor.js';
 import type pino from 'pino';
 
+/**
+ * Callback invoked with the health report produced by each check cycle.
+ *
+ * @param report - The health report from the completed check cycle.
+ */
 export type HealthReportHandler = (report: HealthReport) => void | Promise<void>;
 
+/** Configuration options for {@link HealthMonitor}. */
 export interface HealthMonitorOptions {
+  /** Monitor configuration (monitor ID, check interval). */
   readonly config: HealthMonitorConfig;
+  /** Horizon provider used to check Horizon connectivity/freshness. */
   readonly horizon: HorizonProvider;
+  /** Soroban RPC provider used to check Soroban RPC connectivity/freshness. */
   readonly soroban: SorobanRpcProvider;
+  /** Maximum ledger age, in seconds, before Horizon is considered degraded. */
   readonly maxLedgerAgeSeconds: number;
+  /** Logger instance used for structured logging within the monitor. */
   readonly logger: pino.Logger;
 }
 
@@ -49,6 +60,11 @@ export class HealthMonitor {
     this.checkIntervalMs = options.config.checkIntervalMs ?? 30_000;
   }
 
+  /**
+   * Register a health report handler.
+   *
+   * @param handler - Callback invoked with the report produced by each check cycle.
+   */
   onReport(handler: HealthReportHandler): this {
     this._handler = handler;
     return this;
@@ -59,19 +75,25 @@ export class HealthMonitor {
     return this._latestReport;
   }
 
+  /** Start periodic health checks. */
   async start(): Promise<void> {
     this._running = true;
     this.log.info('HealthMonitor started');
     await this._runCheck();
   }
 
+  /** Gracefully stop periodic health checks. */
   stop(): void {
     this._running = false;
     if (this._timer) { clearTimeout(this._timer); this._timer = null; }
     this.log.info('HealthMonitor stopped');
   }
 
-  /** Run a single health check cycle immediately and return the report. */
+  /**
+   * Run a single health check cycle immediately and return the report.
+   *
+   * @returns The full health report, aggregating Horizon and Soroban RPC check results.
+   */
   async runOnce(): Promise<HealthReport> {
     const checks = await Promise.all([
       this._checkHorizon(),

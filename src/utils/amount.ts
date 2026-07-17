@@ -9,7 +9,8 @@ const STROOPS_PER_XLM = 10_000_000n;
 
 /**
  * Convert a decimal XLM string (e.g. "100.5000000") to stroops as BigInt.
- * Throws if the input is not a valid decimal string.
+ *
+ * @throws {RangeError} if the input is not a valid decimal string.
  */
 export function xlmToStroops(xlmString: string): bigint {
   const trimmed = xlmString.trim();

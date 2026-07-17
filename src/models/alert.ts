@@ -42,10 +42,16 @@ export interface Alert {
 
 /** A lightweight alert summary used in list views. */
 export interface AlertSummary {
+  /** Stable, unique alert ID (UUID v4). */
   readonly id: AlertId;
+  /** Code identifying which rule fired. */
   readonly ruleCode: string;
+  /** Human-readable title summarising the alert condition. */
   readonly title: string;
+  /** Alert severity level. */
   readonly severity: RuleSeverity;
+  /** Current lifecycle status. */
   readonly status: AlertStatus;
+  /** ISO-8601 timestamp when the alert was first raised. */
   readonly raisedAt: string;
 }

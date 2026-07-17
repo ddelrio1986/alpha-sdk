@@ -13,7 +13,9 @@ import { PulseerSdkError } from '../errors/PulseerSdkError.js';
 import { ErrorCode } from '../errors/errorCodes.js';
 import type pino from 'pino';
 
+/** Configuration options for {@link SyncService}. */
 export interface SyncServiceOptions {
+  /** Logger instance used for structured logging within the service. */
   readonly logger: pino.Logger;
 }
 
@@ -32,8 +34,9 @@ export class SyncService {
   /**
    * Advance a monitor's cursor to a new position.
    *
-   * Throws `PulseerSdkError(UNSAFE_CURSOR_ROLLBACK)` if the new cursor
-   * represents a rollback (lower ledger sequence) and `allowRollback` is false.
+   * @param request - The monitor ID, new cursor, and optional rollback override.
+   * @returns The result of the advance, including the previous cursor and whether it rolled back.
+   * @throws {PulseerSdkError} if the new cursor represents a rollback (lower ledger sequence) and `allowRollback` is false.
    */
   async advance(request: SyncAdvanceRequest): Promise<SyncAdvanceResult> {
     const existing = this.store.get(request.monitorId);
@@ -86,6 +89,9 @@ export class SyncService {
 
   /**
    * Get the current sync state for a monitor, or null if it has no cursor.
+   *
+   * @param monitorId - The monitor ID to look up.
+   * @returns The sync state, or null if no cursor has been recorded.
    */
   getState(monitorId: string): SyncState | null {
     const state = this.store.get(monitorId);
@@ -104,6 +110,9 @@ export class SyncService {
 
   /**
    * Get the raw cursor state for a monitor, or null if none exists.
+   *
+   * @param monitorId - The monitor ID to look up.
+   * @returns The raw cursor state, or null if none exists.
    */
   getCursorState(monitorId: string): CursorState | null {
     return this.store.get(monitorId) ?? null;
@@ -112,6 +121,8 @@ export class SyncService {
   /**
    * Reset a monitor's cursor state (requires explicit intention).
    * Use this only for intentional re-scans.
+   *
+   * @param monitorId - The monitor ID whose cursor state should be cleared.
    */
   reset(monitorId: string): void {
     this.store.delete(monitorId);
@@ -120,6 +131,8 @@ export class SyncService {
 
   /**
    * Return all currently tracked monitor IDs.
+   *
+   * @returns An array of monitor IDs with recorded cursor state.
    */
   listMonitorIds(): string[] {
     return Array.from(this.store.keys());
@@ -127,6 +140,8 @@ export class SyncService {
 
   /**
    * Snapshot all cursor states for persistence or debugging.
+   *
+   * @returns A map of monitor ID to cursor state.
    */
   snapshot(): Record<string, CursorState> {
     const result: Record<string, CursorState> = {};
@@ -139,6 +154,8 @@ export class SyncService {
   /**
    * Restore cursor states from a snapshot (e.g. from a file-based adapter).
    * Validates that restored cursors do not roll back beyond existing states.
+   *
+   * @param snapshot - A map of monitor ID to cursor state to restore.
    */
   restore(snapshot: Record<string, CursorState>): void {
     for (const [id, state] of Object.entries(snapshot)) {

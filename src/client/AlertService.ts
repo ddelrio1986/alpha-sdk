@@ -20,12 +20,20 @@ import {
 import type pino from 'pino';
 import { randomUUID } from 'crypto';
 
+/**
+ * Callback invoked with each alert and its corresponding notification payload as they are raised.
+ *
+ * @param alert - The raised alert record.
+ * @param notification - The notification-ready payload derived from the alert.
+ */
 export type AlertHandler = (alert: Alert, notification: NotificationPayload) => void | Promise<void>;
 
+/** Configuration options for {@link AlertService}. */
 export interface AlertServiceOptions {
+  /** Logger instance used for structured logging within the service. */
   readonly logger: pino.Logger;
   /** Optional custom rules to add alongside built-in defaults. */
-  readonly customRules?: readonly RuleDefinition<AccountActivityRecord>[];
+  readonly customRules?: readonly RuleDefinition<AccountActivityRecord>[] | undefined;
 }
 
 /**
@@ -56,6 +64,11 @@ export class AlertService {
 
   /**
    * Evaluate an account activity record against built-in and custom rules.
+   * Built-in rules check for high operation counts and elevated failed-transaction ratios;
+   * any configured custom rules are evaluated afterward.
+   *
+   * @param activity - The account activity record to evaluate.
+   * @returns A promise that resolves once all matched rules have raised their alerts.
    */
   async evaluateAccountActivity(activity: AccountActivityRecord): Promise<void> {
     // Built-in rule: high operation count
@@ -106,6 +119,11 @@ export class AlertService {
 
   /**
    * Evaluate incoming contract events against contract-level rules.
+   * The built-in rule flags an "event burst" when more than 50 events are observed
+   * in a single poll cycle.
+   *
+   * @param events - The contract events to evaluate.
+   * @returns A promise that resolves once all matched rules have raised their alerts.
    */
   async evaluateContractEvents(events: SorobanEvent[]): Promise<void> {
     if (events.length === 0) return;

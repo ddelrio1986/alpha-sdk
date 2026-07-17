@@ -18,6 +18,7 @@ import { ErrorCode } from '../errors/errorCodes.js';
 import { isValidAccountId } from '../utils/address.js';
 import type pino from 'pino';
 
+/** Query parameters for fetching a Stellar account's activity. */
 export interface AccountActivityOptions {
   /** Account to query. */
   readonly accountId: string;
@@ -27,10 +28,15 @@ export interface AccountActivityOptions {
   readonly limit?: number | undefined;
 }
 
+/** Combined account state and recent activity returned by {@link AccountActivityService.fetchActivity}. */
 export interface AccountActivityResult {
+  /** Current account state as reported by Horizon. */
   readonly snapshot: AccountSnapshot;
+  /** Operations fetched for the requested window. */
   readonly operations: HorizonOperationEvent[];
+  /** Transactions fetched for the requested window. */
   readonly transactions: TransactionRecord[];
+  /** Summarised activity record derived from the fetched operations and transactions. */
   readonly activityRecord: AccountActivityRecord;
 }
 
@@ -41,6 +47,12 @@ export class AccountActivityService {
   private readonly horizon: HorizonProvider;
   private readonly log: pino.Logger;
 
+  /**
+   * Constructs a new AccountActivityService instance.
+   *
+   * @param horizon - Horizon REST API provider used to fetch account state and activity.
+   * @param logger - Logger instance; a child logger scoped to this service is derived from it.
+   */
   constructor(horizon: HorizonProvider, logger: pino.Logger) {
     this.horizon = horizon;
     this.log = logger.child({ service: 'AccountActivityService' });
@@ -48,7 +60,12 @@ export class AccountActivityService {
 
   /**
    * Fetch a complete activity snapshot for a Stellar account.
-   * Returns a Result — never throws to the caller.
+   * Designed to never throw — all failures, including validation errors, are
+   * surfaced as an `err` Result for the caller to inspect.
+   *
+   * @param options - Query parameters (account ID, cursor, limit).
+   * @returns A `Result` containing the account snapshot, operations, transactions,
+   * and summarised activity record, or an error if validation or fetching failed.
    */
   async fetchActivity(options: AccountActivityOptions): Promise<Result<AccountActivityResult>> {
     if (!isValidAccountId(options.accountId)) {

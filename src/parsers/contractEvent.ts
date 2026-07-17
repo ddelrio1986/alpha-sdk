@@ -50,6 +50,11 @@ export function parseContractEvent(
 /**
  * Filter an array of raw Soroban events, returning only those that match the
  * given contract ID and optional topic filters.
+ *
+ * @param rawEvents - Raw Soroban RPC event records.
+ * @param contractId - Contract ID that parsed events must match.
+ * @param topicFilters - Optional array of topic prefix strings to filter on.
+ * @returns The parsed `ContractEvent`s that match `contractId` and pass all topic filters.
  */
 export function filterContractEvents(
   rawEvents: readonly unknown[],

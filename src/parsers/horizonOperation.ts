@@ -32,6 +32,8 @@ function ledgerFromPagingToken(token: string): number {
 
 /**
  * Parse a raw Horizon operation record into a `HorizonOperationEvent`.
+ *
+ * @throws {PulseerSdkError} if the record is missing required fields (paging_token, type).
  */
 export function parseHorizonOperation(raw: unknown): HorizonOperationEvent {
   const r = raw as RawHorizonOperation;

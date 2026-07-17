@@ -11,6 +11,7 @@ import { SEVERITY_SCORES } from '../models/rule.js';
 import type pino from 'pino';
 import { randomUUID } from 'crypto';
 
+/** Configuration options for {@link NotificationHandoffService}. */
 export interface NotificationHandoffOptions {
   /** Default channels for notification routing. */
   readonly defaultChannels?: readonly NotificationChannel[];
@@ -30,6 +31,12 @@ export class NotificationHandoffService {
   private readonly defaultChannels: readonly NotificationChannel[];
   private readonly explorerBaseUrl: string;
 
+  /**
+   * Constructs a new NotificationHandoffService instance.
+   *
+   * @param logger - Logger instance; a child logger scoped to this service is derived from it.
+   * @param options - Optional default channels, explorer base URL, and network overrides.
+   */
   constructor(logger: pino.Logger, options: NotificationHandoffOptions = {}) {
     this.log = logger.child({ service: 'NotificationHandoffService' });
     this.defaultChannels = options.defaultChannels ?? ['webhook', 'log'];
@@ -40,6 +47,9 @@ export class NotificationHandoffService {
 
   /**
    * Convert an `Alert` to a `NotificationPayload`.
+   *
+   * @param alert - The fired alert to convert.
+   * @returns A `NotificationPayload` ready for delivery by the host application.
    */
   toPayload(alert: Alert): NotificationPayload {
     const explorerUrl = alert.entityRef
@@ -75,6 +85,9 @@ export class NotificationHandoffService {
 
   /**
    * Convert multiple alerts to notification payloads.
+   *
+   * @param alerts - The fired alerts to convert.
+   * @returns An array of `NotificationPayload` objects, one per input alert, in order.
    */
   toPayloads(alerts: readonly Alert[]): NotificationPayload[] {
     return alerts.map((a) => this.toPayload(a));
